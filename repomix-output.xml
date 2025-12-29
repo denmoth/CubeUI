@@ -1,0 +1,1325 @@
+This file is a merged representation of a subset of the codebase, containing specifically included files, combined into a single document by Repomix.
+
+<file_summary>
+This section contains a summary of this file.
+
+<purpose>
+This file contains a packed representation of a subset of the repository's contents that is considered the most important context.
+It is designed to be easily consumable by AI systems for analysis, code review,
+or other automated processes.
+</purpose>
+
+<file_format>
+The content is organized as follows:
+1. This summary section
+2. Repository information
+3. Directory structure
+4. Repository files (if enabled)
+5. Multiple file entries, each consisting of:
+  - File path as an attribute
+  - Full contents of the file
+</file_format>
+
+<usage_guidelines>
+- This file should be treated as read-only. Any changes should be made to the
+  original repository files, not this packed version.
+- When processing this file, use the file path to distinguish
+  between different files in the repository.
+- Be aware that this file may contain sensitive information. Handle it with
+  the same level of security as you would the original repository.
+</usage_guidelines>
+
+<notes>
+- Some files may have been excluded based on .gitignore rules and Repomix's configuration
+- Binary files are not included in this packed representation. Please refer to the Repository Structure section for a complete list of file paths, including binary files
+- Only files matching these patterns are included: src
+- Files matching patterns in .gitignore are excluded
+- Files matching default ignore patterns are excluded
+- Files are sorted by Git change count (files with more changes are at the bottom)
+</notes>
+
+</file_summary>
+
+<directory_structure>
+src/main/java/com/denmoth/cui/api/theme/ICuiTheme.java
+src/main/java/com/denmoth/cui/api/widget/CuiArrow.java
+src/main/java/com/denmoth/cui/api/widget/CuiButton.java
+src/main/java/com/denmoth/cui/api/widget/CuiPanel.java
+src/main/java/com/denmoth/cui/api/widget/CuiSlot.java
+src/main/java/com/denmoth/cui/api/widget/CuiTextField.java
+src/main/java/com/denmoth/cui/api/widget/CuiWidget.java
+src/main/java/com/denmoth/cui/client/input/CuiKeyHandler.java
+src/main/java/com/denmoth/cui/client/render/CuiRenderHelper.java
+src/main/java/com/denmoth/cui/client/screen/CuiContainerScreen.java
+src/main/java/com/denmoth/cui/client/screen/CuiEditorScreen.java
+src/main/java/com/denmoth/cui/client/screen/CuiModMenuScreen.java
+src/main/java/com/denmoth/cui/client/screen/CuiTestContainerScreen.java
+src/main/java/com/denmoth/cui/client/screen/CuiTestScreen.java
+src/main/java/com/denmoth/cui/common/menu/command/CuiCommand.java
+src/main/java/com/denmoth/cui/common/menu/TestMenu.java
+src/main/java/com/denmoth/cui/core/theme/ThemeManager.java
+src/main/java/com/denmoth/cui/core/theme/VanillaTheme.java
+src/main/java/com/denmoth/cui/CubeUI.java
+src/main/java/com/denmoth/cui/registry/CuiMenus.java
+src/main/java/com/denmoth/cui/registry/CuiRegistries.java
+src/main/resources/assets/cubeui/textures/gui/gui_components.png
+src/main/resources/META-INF/mods.toml
+src/main/resources/pack.mcmeta
+</directory_structure>
+
+<files>
+This section contains the contents of the repository's files.
+
+<file path="src/main/java/com/denmoth/cui/api/theme/ICuiTheme.java">
+package com.denmoth.cui.api.theme;
+
+import net.minecraft.resources.ResourceLocation;
+
+public interface ICuiTheme {
+    ResourceLocation getId();
+    ResourceLocation getAtlasTexture();
+
+    int[] getPanelUVs();
+    
+    // Updated: Returns 3-slice UVs [L, V, R, V, C, V]
+    int[] getFieldUVs(boolean focused);
+    
+    int[] getSlotUV();
+    
+    int[] getButtonUVs(boolean hovered, boolean disabled);
+    
+    int[] getArrowUV(boolean filled);
+
+    int getPrimaryColor();
+    int getSecondaryColor();
+    int getTextColor(boolean hovered);
+}
+</file>
+
+<file path="src/main/java/com/denmoth/cui/api/widget/CuiArrow.java">
+package com.denmoth.cui.api.widget;
+
+import com.denmoth.cui.api.theme.ICuiTheme;
+import com.denmoth.cui.client.render.CuiRenderHelper;
+import com.denmoth.cui.core.theme.ThemeManager;
+import net.minecraft.client.gui.GuiGraphics;
+
+public class CuiArrow extends CuiWidget {
+    
+    private float progress = 0.0f;
+
+    public CuiArrow(int x, int y) {
+        super(x, y, 24, 16);
+    }
+
+    public void setProgress(float progress) {
+        this.progress = progress;
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        if (!visible) return;
+
+        ICuiTheme theme = ThemeManager.getTheme();
+        
+        int[] emptyUV = theme.getArrowUV(false);
+        CuiRenderHelper.drawTexture(graphics, theme.getAtlasTexture(), x, y, emptyUV[0], emptyUV[1], width, height);
+
+        if (progress > 0) {
+            int[] fullUV = theme.getArrowUV(true);
+            CuiRenderHelper.drawProgress(graphics, theme.getAtlasTexture(), 
+                x, y, 
+                fullUV[0], fullUV[1], 
+                width, height, 
+                progress, true
+            );
+        }
+    }
+}
+</file>
+
+<file path="src/main/java/com/denmoth/cui/api/widget/CuiButton.java">
+package com.denmoth.cui.api.widget;
+
+import com.denmoth.cui.api.theme.ICuiTheme;
+import com.denmoth.cui.client.render.CuiRenderHelper;
+import com.denmoth.cui.core.theme.ThemeManager;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.network.chat.Component;
+
+public class CuiButton extends Button {
+
+    public CuiButton(int x, int y, int width, int height, Component message, OnPress onPress) {
+        super(x, y, width, height, message, onPress, DEFAULT_NARRATION);
+    }
+
+    @Override
+    public void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        ICuiTheme theme = ThemeManager.getTheme();
+        
+        // FIX: Visual hover only triggers on mouse over, ignores focus (click state)
+        boolean hovered = this.isHovered; 
+        
+        int[] uvs = theme.getButtonUVs(hovered, !this.active);
+
+        CuiRenderHelper.drawSplitButton(
+            graphics,
+            theme.getAtlasTexture(),
+            getX(), getY(),
+            width, height,
+            uvs[0], uvs[1], 
+            uvs[2], uvs[3], 
+            uvs[4], uvs[5]  
+        );
+
+        int color = theme.getTextColor(hovered);
+        int textY = getY() + (height - 8) / 2;
+        graphics.drawCenteredString(Minecraft.getInstance().font, getMessage(), getX() + width / 2, textY, color);
+    }
+}
+</file>
+
+<file path="src/main/java/com/denmoth/cui/api/widget/CuiPanel.java">
+package com.denmoth.cui.api.widget;
+
+import com.denmoth.cui.api.theme.ICuiTheme;
+import com.denmoth.cui.client.render.CuiRenderHelper;
+import com.denmoth.cui.core.theme.ThemeManager;
+import net.minecraft.client.gui.GuiGraphics;
+
+public class CuiPanel extends CuiWidget {
+    
+    public CuiPanel(int x, int y, int width, int height) {
+        super(x, y, width, height);
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        if (!visible) return;
+
+        ICuiTheme theme = ThemeManager.getTheme();
+        int[] uvs = theme.getPanelUVs();
+
+        CuiRenderHelper.drawSplitPanel(
+            graphics, 
+            theme.getAtlasTexture(), 
+            this.x, 
+            this.y, 
+            this.width, 
+            this.height, 
+            uvs[0], uvs[1], // TL
+            uvs[2], uvs[3], // TR
+            uvs[4], uvs[5], // BL
+            uvs[6], uvs[7], // BR
+            4 // Corner Size (border thickness)
+        );
+    }
+}
+</file>
+
+<file path="src/main/java/com/denmoth/cui/api/widget/CuiSlot.java">
+package com.denmoth.cui.api.widget;
+
+import com.denmoth.cui.api.theme.ICuiTheme;
+import com.denmoth.cui.client.render.CuiRenderHelper;
+import com.denmoth.cui.core.theme.ThemeManager;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.world.item.ItemStack;
+
+public class CuiSlot extends CuiWidget {
+
+    private ItemStack itemStack = ItemStack.EMPTY;
+
+    public CuiSlot(int x, int y) {
+        super(x, y, 18, 18);
+    }
+
+    public void setItem(ItemStack stack) {
+        this.itemStack = stack;
+    }
+
+    public ItemStack getItem() {
+        return itemStack;
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        if (!visible) return;
+
+        ICuiTheme theme = ThemeManager.getTheme();
+        int[] uv = theme.getSlotUV();
+
+        // 1. Background (18x18)
+        CuiRenderHelper.drawTexture(graphics, theme.getAtlasTexture(), x, y, uv[0], uv[1], width, height);
+
+        // 2. Item (16x16 at +1 offset)
+        if (!itemStack.isEmpty()) {
+            CuiRenderHelper.drawItem(graphics, itemStack, x + 1, y + 1);
+        }
+
+        // 3. Highlight (Inner 16x16 only)
+        // Check hover logic is still based on the full 18x18 widget area, 
+        // but we draw the highlight only on the inner part.
+        if (isHovered(mouseX, mouseY)) {
+            graphics.pose().pushPose();
+            graphics.pose().translate(0, 0, 100); // Z-Index 100
+            
+            // Draw strictly inside the 1px border
+            // x+1 to x+17 = 16 pixels width
+            graphics.fillGradient(x + 1, y + 1, x + width - 1, y + height - 1, 0x80FFFFFF, 0x80FFFFFF);
+            
+            graphics.pose().popPose();
+        }
+    }
+
+    public void renderTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
+        if (visible && isHovered(mouseX, mouseY) && !itemStack.isEmpty()) {
+            CuiRenderHelper.drawItemTooltip(graphics, Minecraft.getInstance().font, itemStack, mouseX, mouseY);
+        }
+    }
+}
+</file>
+
+<file path="src/main/java/com/denmoth/cui/api/widget/CuiTextField.java">
+package com.denmoth.cui.api.widget;
+
+import com.denmoth.cui.api.theme.ICuiTheme;
+import com.denmoth.cui.client.render.CuiRenderHelper;
+import com.denmoth.cui.core.theme.ThemeManager;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.network.chat.Component;
+
+public class CuiTextField extends EditBox {
+
+    private Component placeholder = null;
+
+    public CuiTextField(Font font, int x, int y, int width, int height, Component message) {
+        super(font, x, y, width, height, message);
+        this.setBordered(false); // We handle the border rendering
+    }
+
+    public void setPlaceholder(Component placeholder) {
+        this.placeholder = placeholder;
+    }
+
+    @Override
+    public void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        if (!isVisible()) return;
+
+        ICuiTheme theme = ThemeManager.getTheme();
+        boolean focused = isFocused();
+        int[] uv = theme.getFieldUVs(focused);
+
+        // 1. Draw Background (3-slice: Left, Tiled Center, Right)
+        CuiRenderHelper.drawSplitButton(
+            graphics,
+            theme.getAtlasTexture(),
+            getX(), getY(),
+            width, height,
+            uv[0], uv[1], 
+            uv[2], uv[3], 
+            uv[4], uv[5]  
+        );
+
+        // 2. Calculate Offsets
+        // Font height is usually 8 (9 with shadow). 
+        // For 20px height: (20 - 8) / 2 = 6px padding top.
+        int xOffset = 5;
+        int yOffset = (this.height - 8) / 2; 
+
+        // 3. Render Text (Vanilla logic)
+        // We shift the pose so vanilla render writes inside our padding
+        graphics.pose().pushPose();
+        graphics.pose().translate(xOffset, yOffset, 0); 
+        
+        int color = this.active ? 0xE0E0E0 : 0x707070;
+        this.setTextColor(color);
+        
+        super.renderWidget(graphics, mouseX, mouseY, partialTick);
+        
+        graphics.pose().popPose();
+
+        // 4. Render Placeholder
+        // Condition: Text is empty. (We allow showing it even if focused, until user types)
+        if (this.getValue().isEmpty() && this.placeholder != null) {
+            // Draw relative to widget position + offsets
+            graphics.drawString(
+                Minecraft.getInstance().font, 
+                this.placeholder, 
+                getX() + xOffset, 
+                getY() + yOffset, 
+                0x808080, // Grey color
+                false
+            );
+        }
+    }
+}
+</file>
+
+<file path="src/main/java/com/denmoth/cui/api/widget/CuiWidget.java">
+package com.denmoth.cui.api.widget;
+
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Renderable;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.narration.NarratableEntry;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
+
+public abstract class CuiWidget implements Renderable, GuiEventListener, NarratableEntry {
+    protected int x;
+    protected int y;
+    protected int width;
+    protected int height;
+    protected boolean visible = true;
+    protected boolean active = true;
+    protected boolean focused = false;
+
+    public CuiWidget(int x, int y, int width, int height) {
+        this.x = x;
+        this.y = y;
+        this.width = width;
+        this.height = height;
+    }
+
+    public void setPosition(int x, int y) {
+        this.x = x;
+        this.y = y;
+    }
+
+    public boolean isHovered(double mouseX, double mouseY) {
+        return visible && mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height;
+    }
+
+    @Override
+    public void setFocused(boolean focused) {
+        this.focused = focused;
+    }
+
+    @Override
+    public boolean isFocused() {
+        return this.focused;
+    }
+
+    @Override
+    public NarrationPriority narrationPriority() {
+        return NarrationPriority.NONE;
+    }
+
+    @Override
+    public void updateNarration(NarrationElementOutput output) {
+        // TODO: Implement accessibility narration later
+    }
+}
+</file>
+
+<file path="src/main/java/com/denmoth/cui/client/input/CuiKeyHandler.java">
+package com.denmoth.cui.client.input;
+
+import com.denmoth.cui.CubeUI;
+import com.denmoth.cui.client.screen.CuiModMenuScreen;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.InputEvent;
+import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.client.event.ScreenEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import org.lwjgl.glfw.GLFW;
+
+@Mod.EventBusSubscriber(modid = CubeUI.MOD_ID, value = Dist.CLIENT)
+public class CuiKeyHandler {
+    
+    public static final KeyMapping OPEN_MENU = new KeyMapping(
+        "key.cubeui.menu",
+        InputConstants.Type.KEYSYM,
+        GLFW.GLFW_KEY_U,
+        "key.categories.cubeui"
+    );
+
+    @SubscribeEvent
+    public static void registerKeys(RegisterKeyMappingsEvent event) {
+        event.register(OPEN_MENU);
+    }
+
+    @SubscribeEvent
+    public static void onKeyInput(InputEvent.Key event) {
+        checkAndOpen();
+    }
+
+    @SubscribeEvent
+    public static void onScreenKey(ScreenEvent.KeyPressed.Pre event) {
+        if (event.getKeyCode() == OPEN_MENU.getKey().getValue()) {
+            checkAndOpen();
+        }
+    }
+
+    private static void checkAndOpen() {
+        if (OPEN_MENU.isDown() || InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), OPEN_MENU.getKey().getValue())) {
+            if (Screen.hasControlDown() && Screen.hasShiftDown()) {
+                if (!(Minecraft.getInstance().screen instanceof CuiModMenuScreen)) {
+                    Minecraft.getInstance().setScreen(new CuiModMenuScreen());
+                }
+            }
+        }
+    }
+}
+</file>
+
+<file path="src/main/java/com/denmoth/cui/client/render/CuiRenderHelper.java">
+package com.denmoth.cui.client.render;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+
+import java.util.List;
+
+public class CuiRenderHelper {
+
+    public static final int ATLAS_WIDTH = 256;
+    public static final int ATLAS_HEIGHT = 256;
+
+    public static void drawTexture(GuiGraphics graphics, ResourceLocation texture, int x, int y, int u, int v, int width, int height) {
+        graphics.blit(texture, x, y, u, v, width, height, ATLAS_WIDTH, ATLAS_HEIGHT);
+    }
+
+    public static void drawProgress(GuiGraphics graphics, ResourceLocation texture, int x, int y, int u, int v, int width, int height, float progress, boolean horizontal) {
+        if (progress > 1.0f) progress = 1.0f;
+        if (progress < 0.0f) progress = 0.0f;
+
+        int drawnWidth = width;
+        int drawnHeight = height;
+        int textureU = u;
+        int textureV = v;
+
+        if (horizontal) {
+            drawnWidth = (int) (width * progress);
+        } else {
+            int pHeight = (int) (height * progress);
+            textureV = v + height - pHeight;
+            y = y + height - pHeight;
+            drawnHeight = pHeight;
+        }
+
+        if (drawnWidth > 0 && drawnHeight > 0) {
+            graphics.blit(texture, x, y, textureU, textureV, drawnWidth, drawnHeight, ATLAS_WIDTH, ATLAS_HEIGHT);
+        }
+    }
+
+    public static void drawSplitPanel(GuiGraphics graphics, ResourceLocation texture, int x, int y, int width, int height, 
+                                      int uTL, int vTL, int uTR, int vTR, 
+                                      int uBL, int vBL, int uBR, int vBR, 
+                                      int cornerSize) {
+        int contentW = width - (cornerSize * 2);
+        int contentH = height - (cornerSize * 2);
+
+        graphics.blit(texture, x, y, uTL, vTL, cornerSize, cornerSize, ATLAS_WIDTH, ATLAS_HEIGHT);
+        graphics.blit(texture, x + width - cornerSize, y, uTR + (10 - cornerSize), vTR, cornerSize, cornerSize, ATLAS_WIDTH, ATLAS_HEIGHT);
+        graphics.blit(texture, x, y + height - cornerSize, uBL, vBL + (10 - cornerSize), cornerSize, cornerSize, ATLAS_WIDTH, ATLAS_HEIGHT);
+        graphics.blit(texture, x + width - cornerSize, y + height - cornerSize, uBR + (10 - cornerSize), vBR + (10 - cornerSize), cornerSize, cornerSize, ATLAS_WIDTH, ATLAS_HEIGHT);
+
+        graphics.blit(texture, x + cornerSize, y, contentW, cornerSize, uTL + cornerSize, vTL, 1, cornerSize, ATLAS_WIDTH, ATLAS_HEIGHT);
+        graphics.blit(texture, x + cornerSize, y + height - cornerSize, contentW, cornerSize, uBL + cornerSize, vBL + (10 - cornerSize), 1, cornerSize, ATLAS_WIDTH, ATLAS_HEIGHT);
+        graphics.blit(texture, x, y + cornerSize, cornerSize, contentH, uTL, vTL + cornerSize, cornerSize, 1, ATLAS_WIDTH, ATLAS_HEIGHT);
+        graphics.blit(texture, x + width - cornerSize, y + cornerSize, cornerSize, contentH, uTR + (10 - cornerSize), vTR + cornerSize, cornerSize, 1, ATLAS_WIDTH, ATLAS_HEIGHT);
+
+        graphics.blit(texture, x + cornerSize, y + cornerSize, contentW, contentH, uTL + cornerSize, vTL + cornerSize, 1, 1, ATLAS_WIDTH, ATLAS_HEIGHT);
+    }
+
+    public static void drawSplitButton(GuiGraphics graphics, ResourceLocation texture, int x, int y, int width, int height, 
+                                       int uLeft, int vLeft, 
+                                       int uRight, int vRight,
+                                       int uCenter, int vCenter) {
+        int capSize = 5; 
+        if (width < capSize * 2) capSize = width / 2;
+        int centerW = width - (capSize * 2);
+
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.enableDepthTest();
+
+        graphics.blit(texture, x, y, uLeft, vLeft, capSize, height, ATLAS_WIDTH, ATLAS_HEIGHT);
+
+        if (centerW > 0) {
+            int currentX = x + capSize;
+            int remainingW = centerW;
+            int patternWidth = 20;
+
+            while (remainingW > 0) {
+                int drawW = Math.min(remainingW, patternWidth);
+                graphics.blit(texture, currentX, y, uCenter, vCenter, drawW, height, ATLAS_WIDTH, ATLAS_HEIGHT);
+                currentX += drawW;
+                remainingW -= drawW;
+            }
+        }
+
+        graphics.blit(texture, x + width - capSize, y, uRight, vRight, capSize, height, ATLAS_WIDTH, ATLAS_HEIGHT);
+    }
+
+    /**
+     * Renders a standard Minecraft ItemStack into the GUI.
+     */
+    public static void drawItem(GuiGraphics graphics, ItemStack stack, int x, int y) {
+        if (stack.isEmpty()) return;
+        graphics.renderItem(stack, x, y);
+        graphics.renderItemDecorations(net.minecraft.client.Minecraft.getInstance().font, stack, x, y);
+    }
+
+    /**
+     * Renders the tooltip for an item.
+     */
+    public static void drawItemTooltip(GuiGraphics graphics, Font font, ItemStack stack, int mouseX, int mouseY) {
+        if (stack.isEmpty()) return;
+        List<Component> tooltip = stack.getTooltipLines(
+            net.minecraft.client.Minecraft.getInstance().player, 
+            TooltipFlag.Default.NORMAL
+        );
+        graphics.renderTooltip(font, tooltip, stack.getTooltipImage(), mouseX, mouseY);
+    }
+}
+</file>
+
+<file path="src/main/java/com/denmoth/cui/client/screen/CuiContainerScreen.java">
+package com.denmoth.cui.client.screen;
+
+import com.denmoth.cui.api.theme.ICuiTheme;
+import com.denmoth.cui.client.render.CuiRenderHelper;
+import com.denmoth.cui.core.theme.ThemeManager;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
+
+public abstract class CuiContainerScreen<T extends AbstractContainerMenu> extends AbstractContainerScreen<T> {
+
+    protected CuiContainerScreen(T menu, Inventory playerInventory, Component title) {
+        super(menu, playerInventory, title);
+        this.imageWidth = 176;
+        this.imageHeight = 166;
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        this.renderBackground(graphics);
+        super.render(graphics, mouseX, mouseY, partialTick);
+        
+        // Render custom highlights AFTER items but BEFORE tooltips
+        this.renderCustomHighlights(graphics, mouseX, mouseY);
+
+        this.renderTooltip(graphics, mouseX, mouseY);
+    }
+
+    private void renderCustomHighlights(GuiGraphics graphics, int mouseX, int mouseY) {
+        for (Slot slot : this.menu.slots) {
+            // FIX: Check overlap only on the INNER 16x16 area.
+            // Slot coordinates (slot.x, slot.y) point to the item position (inner part).
+            if (isHovering(slot.x, slot.y, 16, 16, mouseX, mouseY)) {
+                int screenX = this.leftPos + slot.x;
+                int screenY = this.topPos + slot.y;
+                
+                graphics.pose().pushPose();
+                // FIX: Reduced Z-Index from 400 to 100.
+                // Enough to cover the slot item, but low enough to be under the dragged item.
+                graphics.pose().translate(0, 0, 100); 
+                
+                // FIX: Draw 16x16 box strictly inside the border.
+                graphics.fillGradient(screenX, screenY, screenX + 16, screenY + 16, 0x80FFFFFF, 0x80FFFFFF);
+                graphics.pose().popPose();
+            }
+        }
+    }
+
+    @Override
+    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+        int x = this.leftPos;
+        int y = this.topPos;
+
+        ICuiTheme theme = ThemeManager.getTheme();
+        int[] panelUV = theme.getPanelUVs();
+        int[] slotUV = theme.getSlotUV();
+        
+        // Panel
+        CuiRenderHelper.drawSplitPanel(
+            graphics, 
+            theme.getAtlasTexture(), 
+            x, y, 
+            this.imageWidth, this.imageHeight,
+            panelUV[0], panelUV[1],
+            panelUV[2], panelUV[3],
+            panelUV[4], panelUV[5],
+            panelUV[6], panelUV[7],
+            4
+        );
+
+        // Slot Backgrounds (18x18, drawn at -1 offset relative to item)
+        for (Slot slot : this.menu.slots) {
+            int sx = x + slot.x - 1;
+            int sy = y + slot.y - 1;
+
+            CuiRenderHelper.drawTexture(
+                graphics, 
+                theme.getAtlasTexture(), 
+                sx, sy, 
+                slotUV[0], slotUV[1], 
+                18, 18
+            );
+        }
+    }
+}
+</file>
+
+<file path="src/main/java/com/denmoth/cui/client/screen/CuiEditorScreen.java">
+package com.denmoth.cui.client.screen;
+
+import com.denmoth.cui.api.widget.CuiButton;
+import com.denmoth.cui.api.widget.CuiPanel;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+public class CuiEditorScreen extends Screen {
+    
+    public CuiEditorScreen() {
+        super(Component.literal("CubeUI Editor"));
+    }
+
+    @Override
+    protected void init() {
+        int w = 220;
+        int h = 180;
+        int x = (width - w) / 2;
+        int y = (height - h) / 2;
+
+        this.addRenderableWidget(new CuiPanel(x, y, w, h));
+
+        this.addRenderableWidget(new CuiButton(x + 10, y + 50, 80, 20, Component.literal("Test"), btn -> {}));
+
+        // Back button
+        this.addRenderableWidget(new CuiButton(x + 10, y + h - 30, 60, 20, Component.literal("Back"), btn -> {
+            this.minecraft.setScreen(new CuiModMenuScreen());
+        }));
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        this.renderBackground(graphics);
+        super.render(graphics, mouseX, mouseY, partialTick);
+        graphics.drawCenteredString(font, title, width / 2, 10, 0xFFFFFF);
+    }
+}
+</file>
+
+<file path="src/main/java/com/denmoth/cui/client/screen/CuiModMenuScreen.java">
+package com.denmoth.cui.client.screen;
+
+import com.denmoth.cui.api.widget.CuiButton;
+import com.denmoth.cui.api.widget.CuiPanel;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+public class CuiModMenuScreen extends Screen {
+
+    public CuiModMenuScreen() {
+        super(Component.literal("CubeUI Dev Menu"));
+    }
+
+    @Override
+    protected void init() {
+        int w = 200;
+        int h = 160;
+        int x = (width - w) / 2;
+        int y = (height - h) / 2;
+
+        this.addRenderableWidget(new CuiPanel(x, y, w, h));
+
+        // Editor
+        this.addRenderableWidget(new CuiButton(x + 50, y + 30, 100, 20, Component.literal("UI Editor"), btn -> {
+            this.minecraft.setScreen(new CuiEditorScreen());
+        }));
+
+        // Widgets
+        this.addRenderableWidget(new CuiButton(x + 50, y + 55, 100, 20, Component.literal("Widgets Debug"), btn -> {
+            this.minecraft.setScreen(new CuiTestScreen());
+        }));
+
+        // Inventory (Sends Command!)
+        CuiButton invBtn = new CuiButton(x + 50, y + 80, 100, 20, Component.literal("Inventory Test"), btn -> {
+            this.onClose(); 
+            if (this.minecraft.player != null) {
+                // FIXED: Method name
+                this.minecraft.player.connection.sendCommand("cui_inv");
+            }
+        });
+
+        if (this.minecraft.level == null) {
+            invBtn.active = false;
+        }
+
+        this.addRenderableWidget(invBtn);
+
+        // Close
+        this.addRenderableWidget(new CuiButton(x + 50, y + 120, 100, 20, Component.literal("Close"), btn -> {
+            this.onClose();
+        }));
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        this.renderBackground(graphics);
+        super.render(graphics, mouseX, mouseY, partialTick);
+        graphics.drawCenteredString(font, title, width / 2, (height - 160) / 2 + 10, 0xFFFFFF);
+    }
+}
+</file>
+
+<file path="src/main/java/com/denmoth/cui/client/screen/CuiTestContainerScreen.java">
+package com.denmoth.cui.client.screen;
+
+import com.denmoth.cui.api.widget.CuiButton;
+import com.denmoth.cui.common.menu.TestMenu;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+
+public class CuiTestContainerScreen extends CuiContainerScreen<TestMenu> {
+
+    public CuiTestContainerScreen(TestMenu menu, Inventory playerInventory, Component title) {
+        super(menu, playerInventory, title);
+        this.imageWidth = 176;
+        this.imageHeight = 166;
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+        
+        int x = (this.width - this.imageWidth) / 2;
+        int y = (this.height - this.imageHeight) / 2;
+
+        // We can still add buttons!
+        this.addRenderableWidget(new CuiButton(x + 7, y + 20, 80, 20, Component.literal("Action"), btn -> {
+            System.out.println("Button Clicked!");
+        }));
+
+        // Slots are NOT added here. 
+        // They are rendered automatically because they are in TestMenu.
+    }
+}
+</file>
+
+<file path="src/main/java/com/denmoth/cui/client/screen/CuiTestScreen.java">
+package com.denmoth.cui.client.screen;
+
+import com.denmoth.cui.api.widget.CuiArrow;
+import com.denmoth.cui.api.widget.CuiButton;
+import com.denmoth.cui.api.widget.CuiPanel;
+import com.denmoth.cui.api.widget.CuiSlot;
+import com.denmoth.cui.api.widget.CuiTextField;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Renderable;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+public class CuiTestScreen extends Screen {
+    
+    private CuiArrow testArrow;
+
+    public CuiTestScreen() {
+        super(Component.literal("Widget Debug"));
+    }
+
+    @Override
+    protected void init() {
+        int w = 200;
+        int h = 200; // Increased height
+        int x = (width - w) / 2;
+        int y = (height - h) / 2;
+
+        this.addRenderableWidget(new CuiPanel(x, y, w, h));
+
+        // --- Text Fields ---
+        // 1. With Placeholder
+        CuiTextField field1 = new CuiTextField(font, x + 10, y + 20, 150, 20, Component.empty());
+        field1.setPlaceholder(Component.literal("Type something..."));
+        field1.setResponder(val -> System.out.println("Field 1: " + val)); // Simple logic
+        this.addRenderableWidget(field1);
+
+        // 2. Empty / Standard
+        CuiTextField field2 = new CuiTextField(font, x + 10, y + 50, 150, 20, Component.literal("Default Value"));
+        this.addRenderableWidget(field2);
+
+        // --- Other Widgets ---
+        this.addRenderableWidget(new CuiButton(x + 10, y + 80, 80, 20, Component.literal("Normal"), btn -> {}));
+        
+        CuiButton disabled = new CuiButton(x + 100, y + 80, 80, 20, Component.literal("Disabled"), btn -> {});
+        disabled.active = false;
+        this.addRenderableWidget(disabled);
+
+        CuiSlot slot1 = new CuiSlot(x + 20, y + 120);
+        slot1.setItem(new ItemStack(Items.DIAMOND_SWORD));
+        this.addRenderableWidget(slot1);
+
+        CuiSlot slot2 = new CuiSlot(x + 40, y + 120);
+        slot2.setItem(new ItemStack(Items.APPLE, 64));
+        this.addRenderableWidget(slot2);
+
+        this.testArrow = new CuiArrow(x + 90, y + 121);
+        this.addRenderableWidget(this.testArrow);
+
+        // Back Button
+        this.addRenderableWidget(new CuiButton(x + 10, y + h - 30, 50, 20, Component.literal("< Back"), btn -> {
+            this.minecraft.setScreen(new CuiModMenuScreen());
+        }));
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        this.renderBackground(graphics);
+        
+        long time = System.currentTimeMillis() % 2000;
+        if (testArrow != null) {
+            testArrow.setProgress(time / 2000f);
+        }
+
+        super.render(graphics, mouseX, mouseY, partialTick);
+        graphics.drawCenteredString(font, title, width / 2, (height - 200) / 2 + 5, 0xFFFFFF);
+
+        for (Renderable widget : this.renderables) {
+            if (widget instanceof CuiSlot slot) {
+                slot.renderTooltip(graphics, mouseX, mouseY);
+            }
+        }
+    }
+}
+</file>
+
+<file path="src/main/java/com/denmoth/cui/common/menu/command/CuiCommand.java">
+package com.denmoth.cui.common.command;
+
+import com.denmoth.cui.common.menu.TestMenu;
+import com.mojang.brigadier.CommandDispatcher;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.SimpleMenuProvider;
+
+public class CuiCommand {
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(Commands.literal("cui_inv")
+            .executes(context -> {
+                ServerPlayer player = context.getSource().getPlayerOrException();
+                
+                // Server-side container opening
+                player.openMenu(new SimpleMenuProvider(
+                    (id, inv, p) -> new TestMenu(id, inv), 
+                    Component.literal("CubeUI Inventory")
+                ));
+                
+                return 1;
+            })
+        );
+    }
+}
+</file>
+
+<file path="src/main/java/com/denmoth/cui/common/menu/TestMenu.java">
+package com.denmoth.cui.common.menu;
+
+import com.denmoth.cui.registry.CuiMenus;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+
+public class TestMenu extends AbstractContainerMenu {
+
+    public TestMenu(int containerId, Inventory playerInv) {
+        super(CuiMenus.TEST_MENU.get(), containerId);
+
+        // 1. Player Inventory
+        for (int row = 0; row < 3; ++row) {
+            for (int col = 0; col < 9; ++col) {
+                this.addSlot(new Slot(playerInv, col + row * 9 + 9, 8 + col * 18, 84 + row * 18));
+            }
+        }
+
+        // 2. Player Hotbar
+        for (int col = 0; col < 9; ++col) {
+            this.addSlot(new Slot(playerInv, col, 8 + col * 18, 142));
+        }
+
+        // 3. Custom Slots can be added here
+    }
+
+    @Override
+    public boolean stillValid(Player player) {
+        return true;
+    }
+
+    @Override
+    public ItemStack quickMoveStack(Player player, int index) {
+        ItemStack itemstack = ItemStack.EMPTY;
+        Slot slot = this.slots.get(index);
+        
+        if (slot != null && slot.hasItem()) {
+            ItemStack itemstack1 = slot.getItem();
+            itemstack = itemstack1.copy();
+
+            if (index < 36) {
+                if (!this.moveItemStackTo(itemstack1, 36, this.slots.size(), true)) {
+                    return ItemStack.EMPTY;
+                }
+            } else if (!this.moveItemStackTo(itemstack1, 0, 36, false)) {
+                return ItemStack.EMPTY;
+            }
+
+            if (itemstack1.isEmpty()) {
+                slot.set(ItemStack.EMPTY);
+            } else {
+                slot.setChanged();
+            }
+        }
+        return itemstack;
+    }
+}
+</file>
+
+<file path="src/main/java/com/denmoth/cui/core/theme/ThemeManager.java">
+package com.denmoth.cui.core.theme;
+
+import com.denmoth.cui.CubeUI;
+import com.denmoth.cui.api.theme.ICuiTheme;
+import net.minecraft.resources.ResourceLocation;
+
+import java.util.HashMap;
+import java.util.Map;
+
+public class ThemeManager {
+    private static final Map<ResourceLocation, ICuiTheme> THEMES = new HashMap<>();
+    private static ICuiTheme currentTheme;
+
+    public static void init() {
+        registerTheme(new VanillaTheme());
+        setTheme(VanillaTheme.ID);
+    }
+
+    public static void registerTheme(ICuiTheme theme) {
+        if (THEMES.containsKey(theme.getId())) {
+            CubeUI.LOGGER.warn("Duplicate theme registration attempted: {}", theme.getId());
+            return;
+        }
+        THEMES.put(theme.getId(), theme);
+    }
+
+    public static void setTheme(ResourceLocation id) {
+        if (THEMES.containsKey(id)) {
+            currentTheme = THEMES.get(id);
+        } else {
+            CubeUI.LOGGER.error("Attempted to set unknown theme: {}", id);
+            currentTheme = THEMES.get(VanillaTheme.ID);
+        }
+    }
+
+    public static ICuiTheme getTheme() {
+        return currentTheme;
+    }
+}
+</file>
+
+<file path="src/main/java/com/denmoth/cui/core/theme/VanillaTheme.java">
+package com.denmoth.cui.core.theme;
+
+import com.denmoth.cui.CubeUI;
+import com.denmoth.cui.api.theme.ICuiTheme;
+import net.minecraft.resources.ResourceLocation;
+
+public class VanillaTheme implements ICuiTheme {
+    
+    public static final ResourceLocation ID = new ResourceLocation(CubeUI.MOD_ID, "vanilla");
+    private static final ResourceLocation ATLAS = new ResourceLocation(CubeUI.MOD_ID, "textures/gui/gui_components.png");
+
+    // --- Panel (Window) ---
+    private static final int PANEL_TL_U = 0;
+    private static final int PANEL_TL_V = 0;
+    private static final int PANEL_TR_U = 10;
+    private static final int PANEL_TR_V = 0;
+    private static final int PANEL_BL_U = 0;
+    private static final int PANEL_BL_V = 10;
+    private static final int PANEL_BR_U = 10;
+    private static final int PANEL_BR_V = 10;
+
+    // --- Text Field (Dark Input) ---
+    // Normal
+    private static final int FIELD_NORM_LEFT_U = 95;
+    private static final int FIELD_NORM_CENTER_U = 98; // Offset slightly to get clean center
+    private static final int FIELD_NORM_RIGHT_U = 115;
+    private static final int FIELD_NORM_V = 0;
+    
+    // Hovered (or Focused)
+    private static final int FIELD_HOV_LEFT_U = 95;
+    private static final int FIELD_HOV_CENTER_U = 98;
+    private static final int FIELD_HOV_RIGHT_U = 115;
+    private static final int FIELD_HOV_V = 22;
+
+    // --- Slot ---
+    private static final int SLOT_U = 49;
+    private static final int SLOT_V = 0;
+
+    // --- Button Normal ---
+    private static final int BTN_NORM_LEFT_U = 22;
+    private static final int BTN_NORM_CENTER_U = 25;
+    private static final int BTN_NORM_RIGHT_U = 42;
+    private static final int BTN_NORM_V = 0;
+
+    // --- Button Hover ---
+    private static final int BTN_HOVER_LEFT_U = 22;
+    private static final int BTN_HOVER_CENTER_U = 25;
+    private static final int BTN_HOVER_RIGHT_U = 42;
+    private static final int BTN_HOVER_V = 22;
+
+    // --- Button Disabled ---
+    private static final int BTN_DIS_LEFT_U = 22;
+    private static final int BTN_DIS_CENTER_U = 25;
+    private static final int BTN_DIS_RIGHT_U = 42;
+    private static final int BTN_DIS_V = 44;
+
+    // --- Arrows ---
+    private static final int ARROW_EMPTY_U = 69;
+    private static final int ARROW_EMPTY_V = 0;
+    private static final int ARROW_FULL_U = 69;
+    private static final int ARROW_FULL_V = 18;
+
+    @Override
+    public ResourceLocation getId() { return ID; }
+
+    @Override
+    public ResourceLocation getAtlasTexture() { return ATLAS; }
+
+    @Override
+    public int[] getPanelUVs() {
+        return new int[]{
+            PANEL_TL_U, PANEL_TL_V,
+            PANEL_TR_U, PANEL_TR_V,
+            PANEL_BL_U, PANEL_BL_V,
+            PANEL_BR_U, PANEL_BR_V
+        };
+    }
+
+    // Returns [Left, V, Right, V, Center, V] for Normal/Focused
+    @Override
+    public int[] getFieldUVs(boolean focused) {
+        if (focused) {
+            return new int[]{FIELD_HOV_LEFT_U, FIELD_HOV_V, FIELD_HOV_RIGHT_U, FIELD_HOV_V, FIELD_HOV_CENTER_U, FIELD_HOV_V};
+        } else {
+            return new int[]{FIELD_NORM_LEFT_U, FIELD_NORM_V, FIELD_NORM_RIGHT_U, FIELD_NORM_V, FIELD_NORM_CENTER_U, FIELD_NORM_V};
+        }
+    }
+
+    @Override
+    public int[] getSlotUV() {
+        return new int[]{SLOT_U, SLOT_V, 18, 18};
+    }
+
+    @Override
+    public int[] getButtonUVs(boolean hovered, boolean disabled) {
+        if (disabled) {
+            return new int[]{BTN_DIS_LEFT_U, BTN_DIS_V, BTN_DIS_RIGHT_U, BTN_DIS_V, BTN_DIS_CENTER_U, BTN_DIS_V};
+        } else if (hovered) {
+            return new int[]{BTN_HOVER_LEFT_U, BTN_HOVER_V, BTN_HOVER_RIGHT_U, BTN_HOVER_V, BTN_HOVER_CENTER_U, BTN_HOVER_V};
+        } else {
+            return new int[]{BTN_NORM_LEFT_U, BTN_NORM_V, BTN_NORM_RIGHT_U, BTN_NORM_V, BTN_NORM_CENTER_U, BTN_NORM_V};
+        }
+    }
+
+    @Override
+    public int[] getArrowUV(boolean filled) {
+        if (filled) {
+            return new int[]{ARROW_FULL_U, ARROW_FULL_V, 24, 16};
+        } else {
+            return new int[]{ARROW_EMPTY_U, ARROW_EMPTY_V, 24, 16};
+        }
+    }
+
+    @Override
+    public int getPrimaryColor() { return 0xFFFFFF; }
+
+    @Override
+    public int getSecondaryColor() { return 0xC6C6C6; }
+
+    @Override
+    public int getTextColor(boolean hovered) { return hovered ? 0xFFFFA0 : 0xE0E0E0; }
+}
+</file>
+
+<file path="src/main/java/com/denmoth/cui/CubeUI.java">
+package com.denmoth.cui;
+
+import com.denmoth.cui.client.screen.CuiTestContainerScreen;
+import com.denmoth.cui.common.command.CuiCommand;
+import com.denmoth.cui.core.theme.ThemeManager;
+import com.denmoth.cui.registry.CuiMenus;
+import com.denmoth.cui.registry.CuiRegistries;
+import com.mojang.logging.LogUtils;
+import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import org.slf4j.Logger;
+
+@Mod(CubeUI.MOD_ID)
+public class CubeUI {
+    public static final String MOD_ID = "cubeui";
+    public static final Logger LOGGER = LogUtils.getLogger();
+
+    public CubeUI() {
+        IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
+
+        // Регистрируем предметы, блоки, меню
+        CuiRegistries.register(modEventBus);
+        CuiMenus.register(modEventBus);
+
+        modEventBus.addListener(this::commonSetup);
+        modEventBus.addListener(this::clientSetup);
+
+        // Регистрируем этот класс в шине Forge для обработки серверных ивентов (команды)
+        MinecraftForge.EVENT_BUS.register(this);
+    }
+
+    private void commonSetup(final FMLCommonSetupEvent event) {
+        LOGGER.info("CubeUI Engine Initializing");
+    }
+
+    private void clientSetup(final FMLClientSetupEvent event) {
+        ThemeManager.init();
+        
+        // Связываем Меню (Сервер) и Экран (Клиент)
+        event.enqueueWork(() -> {
+            MenuScreens.register(CuiMenus.TEST_MENU.get(), CuiTestContainerScreen::new);
+        });
+    }
+
+    // ВОТ ЭТО ПРОПАЛО: Регистрация команды
+    @SubscribeEvent
+    public void onRegisterCommands(RegisterCommandsEvent event) {
+        CuiCommand.register(event.getDispatcher());
+    }
+}
+</file>
+
+<file path="src/main/java/com/denmoth/cui/registry/CuiMenus.java">
+package com.denmoth.cui.registry;
+
+import com.denmoth.cui.CubeUI;
+import com.denmoth.cui.common.menu.TestMenu;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+public class CuiMenus {
+    public static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(ForgeRegistries.MENU_TYPES, CubeUI.MOD_ID);
+
+    public static final RegistryObject<MenuType<TestMenu>> TEST_MENU = MENUS.register("test_menu", () ->
+        new MenuType<>(TestMenu::new, FeatureFlags.VANILLA_SET)
+    );
+
+    public static void register(IEventBus bus) {
+        MENUS.register(bus);
+    }
+}
+</file>
+
+<file path="src/main/java/com/denmoth/cui/registry/CuiRegistries.java">
+package com.denmoth.cui.registry;
+
+import com.denmoth.cui.CubeUI;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.RegistryObject;
+
+public class CuiRegistries {
+    public static final DeferredRegister<CreativeModeTab> CREATIVE_TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, CubeUI.MOD_ID);
+
+    public static final RegistryObject<CreativeModeTab> CUI_TAB = CREATIVE_TABS.register("tab", () -> CreativeModeTab.builder()
+            .icon(() -> new ItemStack(Items.PAINTING)) // Placeholder
+            .title(Component.translatable("itemGroup.cubeui"))
+            .build());
+
+    public static void register(IEventBus bus) {
+        CREATIVE_TABS.register(bus);
+    }
+}
+</file>
+
+<file path="src/main/resources/META-INF/mods.toml">
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+license="${mod_license}"
+issueTrackerURL="https://github.com/Denmoth/CubeUI/issues"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+displayURL="https://denmoth.pp.ua"
+logoFile="logo.png"
+credits="Created by Denmoth"
+authors="${mod_authors}"
+description='''${mod_description}'''
+
+[[dependencies.cubeui]]
+    modId="forge"
+    mandatory=true
+    versionRange="${forge_version_range}"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.cubeui]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="${minecraft_version_range}"
+    ordering="NONE"
+    side="BOTH"
+</file>
+
+<file path="src/main/resources/pack.mcmeta">
+{
+    "pack": {
+        "description": "cubeui resources",
+        "pack_format": 15
+    }
+}
+</file>
+
+</files>
